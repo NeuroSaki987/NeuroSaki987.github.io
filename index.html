@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小云朵 · 起始页</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbfbf8;color:#394252;display:grid;place-items:center;min-height:100svh;font:16px Arial,"Microsoft YaHei",sans-serif}canvas{position:fixed;inset:0;pointer-events:none}main{position:relative;display:flex;align-items:center;gap:clamp(30px,3vw,52px);padding:96px 0 60px}button{border:0;background:none;color:inherit;padding:0;font:inherit;cursor:pointer;border-radius:28px}button:focus-visible{outline:2px solid #a3afca;outline-offset:6px}
+#pet{width:clamp(128px,11vw,184px);aspect-ratio:1;position:relative;perspective:600px;animation:bob 5.4s ease-in-out infinite;touch-action:manipulation}#head,#body,#face{position:absolute;inset:0;transform-style:preserve-3d}#head{transition:transform .42s ease-out,scale .3s}#pet:active #head{scale:1.06 .92}
+#body{background:radial-gradient(ellipse at 43% 41%,#f2f3fd 2%,#e8ebf8 47%,#cdd4e9 68%,#c1c9e0 77%);filter:blur(.5px)}
+#body:after{content:"";position:absolute;left:15%;top:17%;width:19%;height:10%;border-radius:80%;transform:rotate(-39deg);background:#fff;filter:blur(3px);opacity:.88}
+#face{transform:translateZ(19px);transition:translate .24s ease-out}i{position:absolute;width:9.6%;height:14.6%;top:33%;left:35%;background:#252527;border-radius:50%;animation:blink 5.1s infinite;filter:blur(.4px)}i+i{left:55%}
+#note{position:absolute;bottom:calc(100% + 11px);left:55%;transform:translateX(-50%);width:max-content;max-width:min(245px,80vw);padding:14px 21px;line-height:1.55;font-size:clamp(14px,1vw,18px);border-radius:22px;color:#454954;background:white;filter:drop-shadow(0 2px 4px #313d5110) drop-shadow(0 0 1px #c9ccd2)}
+#note:after{content:'';position:absolute;bottom:-8px;left:60%;border:9px solid transparent;border-top:12px solid white;border-bottom:none;rotate:16deg}
+#clock{text-align:left;font:400 clamp(72px,6.15vw,116px)/1.08 Arial,"Liberation Sans",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:0}small{font-size:.214em;margin-left:.95em;letter-spacing:.015em}small:empty{display:none}#date{display:block;font-size:clamp(15px,1.3vw,25px);margin:clamp(16px,1.5vw,28px) 0 0 .26em;letter-spacing:.105em;color:#7b8087}
+@keyframes bob{0%,100%{transform:translateY(2px) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1deg)}}@keyframes blink{0%,51%,55%,100%{scale:1}53%{scale:1 .07}}
+@media(max-width:650px){main{flex-direction:column;gap:18px;padding:100px 0 32px}#clock{text-align:center;font-size:min(19vw,82px)}#note{left:50%}}
+@media(prefers-reduced-motion:reduce){#pet,i{animation:none}#head,#face{transition:none}}
+</style>
+<canvas aria-hidden="true"></canvas><main><button id="pet" aria-label="和小云朵打招呼"><span id="head"><span id="body"></span><span id="face"><i></i><i></i></span></span><span id="note" aria-live="polite"></span></button><button id="clock" title="切换 12 / 24 小时制"><span id="digits"></span><small></small><span id="date"></span></button></main>
+<script>
+const $=s=>document.querySelector(s),pet=$('#pet'),tau=Math.PI*2;
+$('#body').style.mask=['radial-gradient(circle,black 51%,transparent 52%)',...Array.from({length:12},(_,j)=>{let a=tau*j/12;return 'radial-gradient(ellipse 18% 18% at '+(50+32*Math.cos(a))+'% '+(50+32*Math.sin(a))+'%,black 92%,transparent 100%)'})].join(',');
+const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+function look(x=0,y=0){
+ let d=Math.max(200,Math.hypot(x,y));x/=d;y/=d;
+ if(reduced.matches)x=y=0;
+ $('#head').style.transform='rotateY('+x*9+'deg) rotateX('+-y*8+'deg)';
+ $('#face').style.translate=x*5+'px '+y*4+'px';
+}
+function track(e){let r=pet.getBoundingClientRect();look(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height*.41)}
+addEventListener('pointermove',track);addEventListener('pointerdown',track);addEventListener('pointerup',e=>{if(e.pointerType!='mouse')look()});document.documentElement.onpointerleave=()=>look();onblur=()=>look();reduced.onchange=()=>look();
+let full=false;try{full=localStorage.cloudTime==='24'}catch{}
+function tick(){let d=new Date,h=d.getHours();$('#digits').textContent=(full?String(h).padStart(2,'0'):h%12||12)+':'+String(d.getMinutes()).padStart(2,'0');$('small').textContent=full?'':h<12?'AM':'PM';$('#date').textContent=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}).toUpperCase()}
+tick();setInterval(tick,1000);$('#clock').onclick=()=>{full=!full;tick();try{localStorage.cloudTime=full?'24':'12'}catch{}}
+let lines=[['夜深啦','早上好','下午好','晚上好'][Math.floor(new Date().getHours()/6)]+'，小猫。','我在这里飘了一小会儿。','再戳一下，就要下小雨啦。','滴答。','今天的云，摸起来软乎乎的。'],n=0;
+$('#note').textContent=lines[0];pet.onclick=()=>$('#note').textContent=lines[++n%lines.length];
+const paths=['M-2 20 Q-3 -5 16 -15 Q20 0 1 1 M-1 8 Q-19 8 -17 -7 Q-3 -7 -1 8','M0 -18 C-5 -9 -23 11 -5 16 C9 21 23 9 0 -18 M-7 6 Q-7 10 -3 11','M-19 2 C-17 -22 14 -23 19 2 Q0 6 -19 2 M-5 4 L-7 16 Q0 19 7 16 L5 4 M-10 -6 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M3 -9 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0','M-15 -5 C-22 -16 -12 -24 -7 -12 Q0 -14 6 -12 C10 -25 22 -17 15 -6 C26 11 13 16 1 16 C-13 17 -24 10 -15 -5 Z','M0 -17 C-22 -17 -23 16 0 17 C16 17 23 0 10 -13 L0 0 Z M-15 -4 Q0 -2 14 5 M-12 10 Q-4 1 0 0 L2 14 M-5 -12 L0 0'].map(p=>new Path2D(p));
+let marks=[[8,8,3,1.48],[25,9,2,1],[42,15,0,.83],[60,8,1,1],[82,13,3,.79],[95,22,0,.87],[13,22,1,1.03],[31,27,3,.88],[54,26,2,.8],[72,28,0,1.21],[7,39,4,1.18],[22,43,3,1.3],[36,37,0,.91],[67,43,1,.81],[83,39,3,.88],[94,49,2,.91],[11,59,3,.82],[25,57,2,1],[39,64,4,1.1],[58,65,3,.87],[78,57,0,1.27],[91,69,1,.85],[17,78,0,1],[32,79,2,1.02],[49,84,0,.91],[69,76,4,.87],[82,88,3,1.2],[6,92,3,.8],[39,94,1,.73],[59,94,3,1.06],[95,91,4,.95]];
+function paint(){let c=$('canvas'),w=innerWidth,h=innerHeight,r=devicePixelRatio;c.width=w*r;c.height=h*r;c.style.width=w+'px';c.style.height=h+'px';let g=c.getContext('2d');g.scale(r,r);g.strokeStyle='#a5aaaf';g.lineCap='round';g.lineJoin='round';g.globalAlpha=.74;
+let boxes=[pet,$('#note'),$('#clock')].map(e=>e.getBoundingClientRect());
+marks.forEach(([x,y,k,s],j)=>{let X=w*x/100,Y=h*y/100;s*=Math.min(1.34,Math.max(.56,Math.min(w/1420,h/920)));let pad=s*23+12;if(boxes.some(b=>X>b.left-pad&&X<b.right+pad&&Y>b.top-pad&&Y<b.bottom+pad))return;g.save();g.translate(X,Y);g.rotate(k===3?(j%2?.41:-.36):Math.sin(j*4)*.39);g.scale(s,s);g.lineWidth=1.55/Math.sqrt(s);g.stroke(paths[k]);if(j%5===0){g.globalAlpha=.52;g.lineWidth=1.1;g.stroke(new Path2D('M8 -21 l2 -6 M14 -19 l4 -3'))}g.restore()})}
+new ResizeObserver(paint).observe(document.querySelector('main'));onresize=paint;paint()
+</script></html>
